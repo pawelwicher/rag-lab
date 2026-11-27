@@ -1,0 +1,6 @@
+# Każdy krok dopisuje tu tylko to, czego potrzebuje.
+
+# Krok 0: model czatu i embeddingi przez lokalną Ollamę
+# (langchain-ollama dociąga langchain-core i bibliotekę ollama)
+langchain-ollama>=1.0
+python-dotenv>=1.0
