@@ -8,3 +8,7 @@ python-dotenv>=1.0
 # Krok 2: dzielenie tekstu i liczenie podobieństw
 langchain-text-splitters   # RecursiveCharacterTextSplitter
 numpy                      # InMemoryVectorStore liczy podobieństwo na macierzach
+
+# Krok 3: Postgres z pgvector jako trwały magazyn wektorów
+langchain-postgres         # PGVectorStore + PGEngine (dociąga sqlalchemy i pgvector)
+psycopg[binary]            # sterownik Postgresa z gotowymi binarkami

@@ -11,6 +11,7 @@ py -m venv .venv               # Python 3.11+ (u Ciebie 3.14)
 pip install -r requirements.txt
 ollama pull qwen3:8b
 ollama pull bge-m3
+docker compose up -d            # Postgres + pgvector (od kroku 3)
 python check.py
 ```
 
@@ -19,7 +20,7 @@ python check.py
 **A. Mechanika RAG (skrypty)**
 - [x] 0. Środowisko
 - [x] 1. Embeddingi z bliska
-- [ ] 2. Chunking i wyszukiwanie w pamięci
+- [x] 2. Chunking i wyszukiwanie w pamięci
 - [ ] 3. pgvector
 - [ ] 4. Basic RAG ze streamingiem
 - [ ] 5. Multi-query
