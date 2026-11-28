@@ -17,7 +17,7 @@ python check.py
 ## Postęp
 
 **A. Mechanika RAG (skrypty)**
-- [ ] 0. Środowisko
+- [x] 0. Środowisko
 - [ ] 1. Embeddingi z bliska
 - [ ] 2. Chunking i wyszukiwanie w pamięci
 - [ ] 3. pgvector
