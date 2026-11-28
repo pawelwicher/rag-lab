@@ -18,7 +18,7 @@ python check.py
 
 **A. Mechanika RAG (skrypty)**
 - [x] 0. Środowisko
-- [ ] 1. Embeddingi z bliska
+- [x] 1. Embeddingi z bliska
 - [ ] 2. Chunking i wyszukiwanie w pamięci
 - [ ] 3. pgvector
 - [ ] 4. Basic RAG ze streamingiem

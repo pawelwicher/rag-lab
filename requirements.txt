@@ -4,3 +4,7 @@
 # (langchain-ollama dociąga langchain-core i bibliotekę ollama)
 langchain-ollama>=1.0
 python-dotenv>=1.0
+
+# Krok 2: dzielenie tekstu i liczenie podobieństw
+langchain-text-splitters   # RecursiveCharacterTextSplitter
+numpy                      # InMemoryVectorStore liczy podobieństwo na macierzach
