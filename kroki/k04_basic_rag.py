@@ -14,10 +14,18 @@ każ modelowi odpowiedzieć na ich podstawie (generation). Wyszukiwanie znasz z 
 import argparse
 import time
 
-from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
-from wspolne import CHAT_MODEL, NUM_CTX, make_chat_model, one_line, open_store
+from wspolne import (
+    CHAT_MODEL,
+    RAG_PROMPT,
+    format_docs,
+    make_chat_model,
+    one_line,
+    open_store,
+    print_answer_stats,
+    stream_answer,
+)
 
 parser = argparse.ArgumentParser(description="Basic RAG ze streamingiem")
 parser.add_argument("--chunk-size", type=int, default=1000)
@@ -27,31 +35,14 @@ parser.add_argument("--show-prompt", action="store_true", help="wypisz pełny pr
 parser.add_argument("--no-context", action="store_true", help="pytaj model bez fragmentów")
 args = parser.parse_args()
 
-# Prompt RAG. Fragmenty są ponumerowane, żeby model mógł się do nich odwoływać –
-# to zalążek przypisów, które dokładniej obejrzymy później.
-RAG_PROMPT = ChatPromptTemplate.from_messages([
-    ("system",
-     "Jesteś asystentem, który odpowiada na pytania wyłącznie na podstawie "
-     "podanych fragmentów tekstu.\n"
-     "Zasady:\n"
-     "- Odpowiadaj po polsku, nawet jeśli fragmenty są po angielsku.\n"
-     "- Korzystaj tylko z informacji zawartych we fragmentach, nie dodawaj własnej wiedzy.\n"
-     "- Po każdym stwierdzeniu podaj w nawiasie kwadratowym numer fragmentu, "
-     "z którego pochodzi, np. [2].\n"
-     "- Jeśli fragmenty nie zawierają odpowiedzi, napisz: "
-     "„Nie znalazłem tego w dostępnych fragmentach.”"),
-    ("human", "Fragmenty:\n\n{context}\n\nPytanie: {question}"),
-])
+# Prompt RAG, format_docs i stream_answer są teraz w wspolne.py –
+# od kroku 5 korzystają z nich kolejne skrypty.
 
 # Dla porównania: to samo pytanie bez żadnego kontekstu.
 PLAIN_PROMPT = ChatPromptTemplate.from_messages([
     ("system", "Odpowiadaj po polsku, zwięźle."),
     ("human", "{question}"),
 ])
-
-
-def format_docs(docs: list[Document]) -> str:
-    return "\n\n".join(f"[{i}] {doc.page_content}" for i, doc in enumerate(docs, 1))
 
 
 store = None if args.no_context else open_store(args.chunk_size, args.overlap)
@@ -82,23 +73,7 @@ def answer(question: str) -> None:
 
     # 3. Generation – odpowiedź przychodzi token po tokenie
     print(f"\n== Odpowiedź ({CHAT_MODEL}) ==")
-    start = time.perf_counter()
-    first_token_s = None
-    full = None
-    for chunk in llm.stream(prompt):
-        if first_token_s is None and chunk.content:
-            first_token_s = time.perf_counter() - start
-        print(chunk.content, end="", flush=True)
-        full = chunk if full is None else full + chunk  # kawałki sklejają się w całą wiadomość
-    total_s = time.perf_counter() - start
-
-    usage = (full.usage_metadata if full is not None else None) or {}
-    tokens_in = usage.get("input_tokens", 0)
-    tokens_out = usage.get("output_tokens", 0)
-    print("\n" + "-" * 60)
-    print(f"Pierwszy token po {first_token_s or 0:.1f} s, całość {total_s:.1f} s")
-    print(f"Tokeny: wejście {tokens_in} (z {NUM_CTX} dostępnych, "
-          f"{tokens_in / NUM_CTX:.0%}), wyjście {tokens_out}")
+    print_answer_stats(stream_answer(llm, prompt))
 
 
 mode = "bez kontekstu" if args.no_context else f"RAG, k={args.k}"

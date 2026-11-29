@@ -7,11 +7,14 @@ import asyncio
 import os
 import re
 import sys
+import time
 from pathlib import Path
 from threading import Thread
 
 from dotenv import load_dotenv
 from langchain_core.documents import Document
+from langchain_core.prompt_values import PromptValue
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 from langchain_postgres import PGEngine, PGVectorStore
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -104,3 +107,54 @@ def open_store(chunk_size: int, overlap: int) -> PGVectorStore:
 def one_line(text: str, limit: int) -> str:
     flat = " ".join(text.split())
     return flat if len(flat) <= limit else flat[: limit - 1] + "…"
+
+
+# ---------------------------------------------------------------------------
+# Odpowiedź na podstawie fragmentów (od kroku 4, wspólne od kroku 5)
+# ---------------------------------------------------------------------------
+
+# Fragmenty są ponumerowane, żeby model mógł się do nich odwoływać.
+RAG_PROMPT = ChatPromptTemplate.from_messages([
+    ("system",
+     "Jesteś asystentem, który odpowiada na pytania wyłącznie na podstawie "
+     "podanych fragmentów tekstu.\n"
+     "Zasady:\n"
+     "- Odpowiadaj po polsku, nawet jeśli fragmenty są po angielsku.\n"
+     "- Korzystaj tylko z informacji zawartych we fragmentach, nie dodawaj własnej wiedzy.\n"
+     "- Po każdym stwierdzeniu podaj w nawiasie kwadratowym numer fragmentu, "
+     "z którego pochodzi, np. [2].\n"
+     "- Jeśli fragmenty nie zawierają odpowiedzi, napisz: "
+     "„Nie znalazłem tego w dostępnych fragmentach.”"),
+    ("human", "Fragmenty:\n\n{context}\n\nPytanie: {question}"),
+])
+
+
+def format_docs(docs: list[Document]) -> str:
+    return "\n\n".join(f"[{i}] {doc.page_content}" for i, doc in enumerate(docs, 1))
+
+
+def stream_answer(llm: ChatOllama, prompt: PromptValue) -> dict:
+    """Wypisuje odpowiedź token po tokenie i zwraca czasy oraz liczbę tokenów."""
+    start = time.perf_counter()
+    first_token_s = None
+    full = None
+    for chunk in llm.stream(prompt):
+        if first_token_s is None and chunk.content:
+            first_token_s = time.perf_counter() - start
+        print(chunk.content, end="", flush=True)
+        full = chunk if full is None else full + chunk  # kawałki sklejają się w całą wiadomość
+    usage = (full.usage_metadata if full is not None else None) or {}
+    return {
+        "text": full.content if full is not None else "",
+        "first_token_s": first_token_s or 0.0,
+        "total_s": time.perf_counter() - start,
+        "input_tokens": usage.get("input_tokens", 0),
+        "output_tokens": usage.get("output_tokens", 0),
+    }
+
+
+def print_answer_stats(stats: dict) -> None:
+    print("\n" + "-" * 60)
+    print(f"Pierwszy token po {stats['first_token_s']:.1f} s, całość {stats['total_s']:.1f} s")
+    print(f"Tokeny: wejście {stats['input_tokens']} (z {NUM_CTX} dostępnych, "
+          f"{stats['input_tokens'] / NUM_CTX:.0%}), wyjście {stats['output_tokens']}")
