@@ -21,7 +21,7 @@ python check.py
 - [x] 0. Środowisko
 - [x] 1. Embeddingi z bliska
 - [x] 2. Chunking i wyszukiwanie w pamięci
-- [ ] 3. pgvector
+- [x] 3. pgvector
 - [ ] 4. Basic RAG ze streamingiem
 - [ ] 5. Multi-query
 - [ ] 6. RRF
