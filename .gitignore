@@ -18,3 +18,7 @@ __pycache__/
 node_modules/
 dist/
 .angular/
+
+# Pakiet instalowany w trybie edycji (od kroku 7b)
+*.egg-info/
+build/

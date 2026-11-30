@@ -1,17 +1,4 @@
-# Każdy krok dopisuje tu tylko to, czego potrzebuje.
-
-# Krok 0: model czatu i embeddingi przez lokalną Ollamę
-# (langchain-ollama dociąga langchain-core i bibliotekę ollama)
-langchain-ollama>=1.0
-python-dotenv>=1.0
-
-# Krok 2: dzielenie tekstu i liczenie podobieństw
-langchain-text-splitters   # RecursiveCharacterTextSplitter
-numpy                      # InMemoryVectorStore liczy podobieństwo na macierzach
-
-# Krok 3: Postgres z pgvector jako trwały magazyn wektorów
-langchain-postgres         # PGVectorStore + PGEngine (dociąga sqlalchemy i pgvector)
-psycopg[binary]            # sterownik Postgresa z gotowymi binarkami
-
-# Krok 6: testy czystych funkcji (np. RRF w kroki/fusion.py)
-pytest
+# Od kroku 7b zależności są w pyproject.toml.
+# Ta linia instaluje pakiet raglab w trybie edycji (zmiany w kodzie działają
+# od razu, bez ponownej instalacji) razem z dodatkami dla programisty (pytest).
+-e .[dev]

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raglab"
+version = "0.1.0"
+description = "RAG Lab – porównywarka strategii wyszukiwania na lokalnej Ollamie"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain-ollama>=1.0",       # model czatu i embeddingi przez Ollamę (krok 0)
+    "python-dotenv>=1.0",          # ustawienia z pliku .env
+    "langchain-text-splitters",    # podział tekstu na fragmenty (krok 2)
+    "numpy",                       # obliczenia na wektorach (krok 2)
+    "langchain-postgres",          # PGVectorStore + PGEngine (krok 3)
+    "psycopg[binary]",             # sterownik Postgresa (krok 3)
+    "langgraph>=1.0",              # potok jako graf (krok 7)
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]                   # testy (krok 6)
+
+[tool.setuptools.packages.find]
+include = ["raglab*"]
