@@ -1,11 +1,12 @@
-"""Potok RAG jako graf LangGraph.
+"""Potok RAG jako graf LangGraph (graf "lab").
 
     config.py            PipelineConfig i presety – strategia to zestaw ustawień
-    state.py             Chunk i LabState – dane krążące w grafie
+    state.py             Chunk, LabState i reducery pomiarów
     prompts.py           prompty i formatowanie kontekstu
-    query_transforms.py  rejestr technik przekształcania pytania (none, multi_query, …)
+    query_transforms.py  rejestr technik przekształcania pytania (none, rewrite, hyde, multi_query)
     retrieval.py         wyszukiwanie fragmentów dla listy zapytań
     fusion.py            rejestr sposobów łączenia rankingów (max, rrf)
+    grading.py           grader: odrzucanie fragmentów nie na temat
     budget.py            mieszczenie kontekstu w oknie modelu
     metrics.py           pomiary w węzłach: czas, wywołania modelu, tokeny
     nodes.py             węzły grafu – krótkie, wybierają technikę z rejestru

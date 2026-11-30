@@ -1,4 +1,4 @@
-# Od kroku 7b zależności są w pyproject.toml.
-# Ta linia instaluje pakiet raglab w trybie edycji (zmiany w kodzie działają
-# od razu, bez ponownej instalacji) razem z dodatkami dla programisty (pytest).
+# Zależności są w pyproject.toml. Ta linia instaluje pakiet raglab w trybie edycji
+# (zmiany w kodzie działają od razu) razem z narzędziami deweloperskimi:
+# serwer langgraph dev, pytest, httpx.
 -e .[dev]

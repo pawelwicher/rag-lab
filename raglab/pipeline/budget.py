@@ -1,4 +1,4 @@
-"""Mieszczenie kontekstu w oknie modelu (krok 8).
+"""Mieszczenie kontekstu w oknie modelu.
 
 Gdy prompt przekroczy num_ctx, Ollama po cichu go przycina – model nie zobaczy
 części fragmentów, a nikt się o tym nie dowie. Dlatego przed wywołaniem modelu

@@ -1,4 +1,4 @@
-"""Łączenie rankingów z kilku zapytań w jeden – rejestr (kroki 5–6).
+"""Łączenie rankingów z kilku zapytań w jeden – rejestr.
 
 Każdy sposób to funkcja (rankingi, ustawienia) → lista fragmentów od najlepszego,
 bez duplikatów. Dla jednego rankingu obie zwracają go w niezmienionej kolejności,
@@ -36,13 +36,13 @@ def merge(rankings: list[list[Chunk]]) -> dict[str, Chunk]:
 
 
 def max_similarity(rankings: list[list[Chunk]], cfg: PipelineConfig) -> list[Chunk]:
-    """Kolejność według najlepszego podobieństwa (krok 5)."""
+    """Kolejność według najlepszego podobieństwa."""
     chunks = [{**c, "score": c["similarity"]} for c in merge(rankings).values()]
     return sorted(chunks, key=lambda c: c["score"], reverse=True)
 
 
 def reciprocal_rank_fusion(rankings: list[list[Chunk]], cfg: PipelineConfig) -> list[Chunk]:
-    """Reciprocal Rank Fusion (krok 6): wynik = suma 1 / (rrf_k + pozycja).
+    """Reciprocal Rank Fusion: wynik = suma 1 / (rrf_k + pozycja).
 
     Liczą się tylko pozycje, nie wartości podobieństwa, a fragment znaleziony przez
     kilka zapytań dostaje kilka składników sumy. Duplikat w tym samym rankingu

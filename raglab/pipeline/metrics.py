@@ -1,4 +1,4 @@
-"""Pomiary w węzłach: czas i użycie modelu (krok 8).
+"""Pomiary w węzłach: czas i użycie modelu.
 
 Węzły nic o pomiarach nie wiedzą. Opakowuje je dekorator measured() – w jednym
 miejscu (graph.py) – i dopisuje do stanu czas oraz liczbę wywołań i tokenów modelu.

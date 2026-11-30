@@ -1,9 +1,9 @@
-"""Wyszukiwanie fragmentów dla listy zapytań (kroki 3 i 5)."""
+"""Wyszukiwanie fragmentów dla listy zapytań."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from raglab.models import embeddings
+from raglab import models
 from raglab.pipeline.state import Chunk
 from raglab.store import open_index
 
@@ -19,7 +19,7 @@ def search(queries: list[str], cfg: PipelineConfig) -> list[list[Chunk]]:
     (Document, odległość) zamieniają się na Chunk, którym posługuje się reszta potoku.
     """
     store = open_index(cfg.chunk_size, cfg.overlap)
-    vectors = embeddings().embed_documents(queries)
+    vectors = models.embeddings().embed_documents(queries)
     rankings = []
     for query_no, vector in enumerate(vectors):
         results = store.similarity_search_with_score_by_vector(vector, k=cfg.k)

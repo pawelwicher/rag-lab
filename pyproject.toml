@@ -8,17 +8,25 @@ version = "0.1.0"
 description = "RAG Lab – porównywarka strategii wyszukiwania na lokalnej Ollamie"
 requires-python = ">=3.11"
 dependencies = [
-    "langchain-ollama>=1.0",       # model czatu i embeddingi przez Ollamę (krok 0)
+    "langchain-ollama>=1.0",       # model czatu i embeddingi przez Ollamę
     "python-dotenv>=1.0",          # ustawienia z pliku .env
-    "langchain-text-splitters",    # podział tekstu na fragmenty (krok 2)
-    "numpy",                       # obliczenia na wektorach (krok 2)
-    "langchain-postgres",          # PGVectorStore + PGEngine (krok 3)
-    "psycopg[binary]",             # sterownik Postgresa (krok 3)
-    "langgraph>=1.0",              # potok jako graf (krok 7)
+    "langchain-text-splitters",    # podział korpusu na fragmenty
+    "numpy",                       # obliczenia na wektorach
+    "langchain-postgres",          # PGVectorStore + PGEngine (pgvector)
+    "psycopg[binary]",             # sterownik Postgresa
+    "langgraph>=1.0",              # grafy: lab, build_index, make_dataset, evaluate
+    "fastapi",                     # REST API dla frontendu
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]                   # testy (krok 6)
+dev = [
+    "langgraph-cli[inmem]",        # serwer deweloperski: langgraph dev
+    "pytest",
+    "httpx",                       # klient testowy FastAPI
+]
 
 [tool.setuptools.packages.find]
 include = ["raglab*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,8 +1,7 @@
-"""Testy ustawień potoku i presetów (raglab/pipeline/config.py). Uruchom:  pytest -v"""
+"""Testy ustawień potoku i presetów (raglab/pipeline/config.py)."""
 import pytest
 
-from raglab.pipeline.config import PRESETS, PipelineConfig, preset
-from raglab.pipeline.query_transforms import no_transform
+from raglab.pipeline.config import PRESET_DESCRIPTIONS, PRESETS, PipelineConfig, preset
 
 
 def test_preset_z_nadpisaniem():
@@ -15,13 +14,14 @@ def test_nadpisanie_wygrywa_z_presetem():
 
 
 @pytest.mark.parametrize("name", PRESETS)
-def test_kazdy_preset_daje_poprawne_ustawienia(name):
+def test_kazdy_preset_jest_poprawny_i_opisany(name):
     assert isinstance(preset(name), PipelineConfig)
+    assert PRESET_DESCRIPTIONS[name]
 
 
 def test_nieznana_technika_podaje_dostepne():
-    with pytest.raises(ValueError, match="dostępne: none, multi_query"):
-        PipelineConfig(query_transform="hyde")
+    with pytest.raises(ValueError, match="dostępne: none, rewrite, hyde, multi_query"):
+        PipelineConfig(query_transform="step_back")
 
 
 def test_literowka_w_fuzji():
@@ -44,7 +44,3 @@ def test_ustawien_nie_da_sie_zmienic():
     cfg = PipelineConfig()
     with pytest.raises(Exception):
         cfg.k = 10
-
-
-def test_basic_szuka_samym_pytaniem():
-    assert no_transform("Kim byli sofiści?", PipelineConfig()) == ["Kim byli sofiści?"]

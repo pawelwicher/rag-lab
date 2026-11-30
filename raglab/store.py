@@ -1,44 +1,50 @@
-"""Indeksy w Postgresie z pgvector: nazwy tabel, tworzenie, otwieranie, lista.
+"""Indeksy w Postgresie z pgvector: nazwy, tworzenie, otwieranie, lista, usuwanie.
 
 Każdy wariant indeksu (model embeddingów + parametry podziału) to osobna tabela,
 np. chunks_bge_m3_c1000_o200. Funkcje rzucają wyjątki zamiast kończyć program –
-o tym, co pokazać użytkownikowi, decyduje skrypt, który je wywołał.
+o tym, co pokazać użytkownikowi, decyduje skrypt albo API, które je wywołało.
 """
 import asyncio
 import re
 from functools import lru_cache
 from threading import Thread
+from typing import TypedDict
 
 from langchain_postgres import PGEngine, PGVectorStore
-from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from raglab.models import embeddings
+from raglab import models
+from raglab.db import DatabaseUnavailableError, engine
 from raglab.settings import settings
 
-
-class DatabaseUnavailableError(RuntimeError):
-    """Nie da się połączyć z bazą (zwykle: kontener nie działa)."""
+TABLE_PATTERN = re.compile(r"^chunks_(?P<model>[a-z0-9_]+)_c(?P<chunk_size>\d+)_o(?P<overlap>\d+)$")
 
 
 class IndexNotFoundError(LookupError):
     """Nie ma tabeli dla żądanego wariantu indeksu."""
 
 
+class IndexInfo(TypedDict):
+    table: str
+    model: str          # model embeddingów (w postaci z nazwy tabeli)
+    chunk_size: int
+    overlap: int
+    chunks: int         # liczba fragmentów
+    usable: bool        # czy pasuje do bieżącego EMBED_MODEL
+
+
+def model_slug(model: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", model.lower()).strip("_")
+
+
 def table_name(chunk_size: int, overlap: int) -> str:
     """Nazwa tabeli dla wariantu indeksu.
 
     Model embeddingów jest w nazwie, bo wektory z różnych modeli mają różne
-    wymiary i nie są ze sobą porównywalne (krok 3).
+    wymiary i nie są ze sobą porównywalne.
     """
-    model = re.sub(r"[^a-z0-9]+", "_", settings.embed_model.lower()).strip("_")
-    return f"chunks_{model}_c{chunk_size}_o{overlap}"
-
-
-@lru_cache
-def _admin() -> Engine:
-    """Zwykłe, synchroniczne połączenie do drobnych zapytań (czy tabela istnieje itp.)."""
-    return create_engine(settings.database_url)
+    return f"chunks_{model_slug(settings.embed_model)}_c{chunk_size}_o{overlap}"
 
 
 @lru_cache
@@ -53,40 +59,47 @@ def _pg_engine() -> PGEngine:
     return PGEngine.from_engine(create_async_engine(settings.database_url), loop=loop)
 
 
-def _table_exists(name: str) -> bool:
+def _table_names() -> list[str]:
     try:
-        return inspect(_admin()).has_table(name)
+        return inspect(engine()).get_table_names()
     except Exception as e:  # noqa: BLE001
         raise DatabaseUnavailableError(
-            f"Brak połączenia z bazą ({settings.database_url}). "
-            f"Uruchom: docker compose up -d"
+            f"Brak połączenia z bazą ({settings.database_url}). Uruchom: docker compose up -d"
         ) from e
 
 
-def list_indexes() -> list[tuple[str, int]]:
-    """Wszystkie warianty indeksu w bazie: (nazwa tabeli, liczba fragmentów)."""
-    try:
-        names = [t for t in inspect(_admin()).get_table_names() if t.startswith("chunks_")]
-    except Exception as e:  # noqa: BLE001
-        raise DatabaseUnavailableError(f"Brak połączenia z bazą ({settings.database_url})") from e
-    with _admin().connect() as conn:
-        return [
-            (name, conn.execute(text(f'SELECT count(*) FROM "{name}"')).scalar())
-            for name in sorted(names)
-        ]
+def list_indexes() -> list[IndexInfo]:
+    """Wszystkie warianty indeksu w bazie."""
+    current = model_slug(settings.embed_model)
+    result: list[IndexInfo] = []
+    names = sorted(_table_names())
+    with engine().connect() as conn:
+        for name in names:
+            match = TABLE_PATTERN.match(name)
+            if not match:
+                continue
+            result.append(IndexInfo(
+                table=name,
+                model=match["model"],
+                chunk_size=int(match["chunk_size"]),
+                overlap=int(match["overlap"]),
+                chunks=conn.execute(text(f'SELECT count(*) FROM "{name}"')).scalar_one(),
+                usable=match["model"] == current,
+            ))
+    return result
 
 
 @lru_cache
 def open_index(chunk_size: int, overlap: int) -> PGVectorStore:
     """Otwiera istniejący indeks. Pamiętany – kolejne wywołania zwracają ten sam obiekt."""
     name = table_name(chunk_size, overlap)
-    if not _table_exists(name):
+    if name not in _table_names():
         raise IndexNotFoundError(
             f"Nie ma indeksu {name}. Zbuduj go: "
             f"python scripts/build_index.py --chunk-size {chunk_size} --overlap {overlap}"
         )
     return PGVectorStore.create_sync(
-        engine=_pg_engine(), table_name=name, embedding_service=embeddings()
+        engine=_pg_engine(), table_name=name, embedding_service=models.embeddings()
     )
 
 
@@ -97,13 +110,38 @@ def create_index(chunk_size: int, overlap: int, reset: bool = False) -> PGVector
     ponowne dopisanie tych samych fragmentów zrobiłoby duplikaty.
     """
     name = table_name(chunk_size, overlap)
-    if _table_exists(name) and not reset:
-        raise FileExistsError(f"Indeks {name} już istnieje (--reset buduje go od nowa).")
-    vector_size = len(embeddings().embed_query("wymiar"))  # zależy od modelu: bge-m3 → 1024
+    if name in _table_names() and not reset:
+        raise FileExistsError(f"Indeks {name} już istnieje (reset buduje go od nowa).")
+    vector_size = len(models.embeddings().embed_query("wymiar"))  # bge-m3 → 1024
     _pg_engine().init_vectorstore_table(
         table_name=name, vector_size=vector_size, overwrite_existing=reset
     )
     open_index.cache_clear()  # stary obiekt mógł wskazywać na usuniętą tabelę
     return PGVectorStore.create_sync(
-        engine=_pg_engine(), table_name=name, embedding_service=embeddings()
+        engine=_pg_engine(), table_name=name, embedding_service=models.embeddings()
     )
+
+
+def drop_index(table: str) -> None:
+    """Usuwa wariant indeksu. Nazwa musi pasować do wzorca chunks_…_c…_o…"""
+    if not TABLE_PATTERN.match(table):
+        raise ValueError(f"To nie jest nazwa indeksu: {table!r}")
+    if table not in _table_names():
+        raise IndexNotFoundError(f"Nie ma indeksu {table}.")
+    with engine().begin() as conn:
+        conn.execute(text(f'DROP TABLE "{table}"'))
+    open_index.cache_clear()
+
+
+def all_chunks(chunk_size: int, overlap: int) -> list[dict]:
+    """Wszystkie fragmenty wariantu indeksu jako {text, start, end}, w kolejności w korpusie."""
+    name = table_name(chunk_size, overlap)
+    if name not in _table_names():
+        raise IndexNotFoundError(f"Nie ma indeksu {name}.")
+    with engine().connect() as conn:
+        rows = conn.execute(text(
+            f"SELECT content, (langchain_metadata->>'start_index')::int AS start "
+            f'FROM "{name}" ORDER BY start'
+        )).all()
+    return [{"text": row.content, "start": row.start, "end": row.start + len(row.content)}
+            for row in rows]
