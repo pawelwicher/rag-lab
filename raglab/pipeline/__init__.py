@@ -6,6 +6,8 @@
     query_transforms.py  rejestr technik przekształcania pytania (none, multi_query, …)
     retrieval.py         wyszukiwanie fragmentów dla listy zapytań
     fusion.py            rejestr sposobów łączenia rankingów (max, rrf)
+    budget.py            mieszczenie kontekstu w oknie modelu
+    metrics.py           pomiary w węzłach: czas, wywołania modelu, tokeny
     nodes.py             węzły grafu – krótkie, wybierają technikę z rejestru
     graph.py             połączenia węzłów
 

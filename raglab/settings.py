@@ -15,6 +15,8 @@ class Settings:
     chat_model: str = os.getenv("CHAT_MODEL", "qwen3:8b")
     embed_model: str = os.getenv("EMBED_MODEL", "bge-m3")
     num_ctx: int = int(os.getenv("NUM_CTX", "8192"))  # okno kontekstu modelu czatu (tokeny)
+    # Ile tokenów z okna kontekstu zostawiamy na odpowiedź (i maksymalna długość odpowiedzi).
+    answer_reserve: int = int(os.getenv("ANSWER_RESERVE", "1024"))
     database_url: str = os.getenv(
         "DATABASE_URL", "postgresql+psycopg://raglab:raglab@localhost:6025/raglab"
     )

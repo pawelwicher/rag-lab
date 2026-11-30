@@ -16,7 +16,8 @@ def chat_model() -> ChatOllama:
 
     reasoning=False wyłącza tryb „myślenia” Qwen3 (szybciej, czystszy tekst),
     temperature=0 sprawia, że te same dane dają (prawie) tę samą odpowiedź –
-    ważne, gdy porównujemy strategie.
+    ważne, gdy porównujemy strategie. num_predict ogranicza długość odpowiedzi
+    do rezerwy, którą zostawiamy jej w oknie kontekstu (krok 8).
     """
     return ChatOllama(
         model=settings.chat_model,
@@ -24,6 +25,7 @@ def chat_model() -> ChatOllama:
         reasoning=False,
         temperature=0,
         num_ctx=settings.num_ctx,
+        num_predict=settings.answer_reserve,
     )
 
 
