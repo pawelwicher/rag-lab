@@ -16,9 +16,8 @@ import time
 from dataclasses import dataclass, field
 
 from langchain_core.documents import Document
-from langchain_core.prompts import ChatPromptTemplate
-from pydantic import BaseModel, Field
 
+from multi_query import generate_queries, search_all
 from wspolne import (
     CHAT_MODEL,
     RAG_PROMPT,
@@ -41,23 +40,9 @@ parser.add_argument("--max-docs", type=int, default=6, help="ile fragmentów da�
 args = parser.parse_args()
 
 
-# Structured output: zamiast prosić o „pytania w osobnych liniach” i ciąć tekst
-# po \n (jak w książce), opisujemy oczekiwany kształt odpowiedzi klasą Pydantic.
-# Ollama dostaje z tego JSON Schema i zwraca dokładnie taki obiekt.
-class Queries(BaseModel):
-    queries: list[str] = Field(description="Alternatywne wersje pytania użytkownika")
-
-
-QUERY_PROMPT = ChatPromptTemplate.from_messages([
-    ("system",
-     "Pomagasz wyszukiwać fragmenty w bazie tekstów o starożytnej Grecji i filozofii "
-     "greckiej. Teksty w bazie są po angielsku.\n"
-     "Na podstawie pytania użytkownika napisz {n} różne wersje tego pytania, które "
-     "pomogą znaleźć więcej pasujących fragmentów. Różnicuj je: użyj synonimów, ujmij "
-     "temat ogólniej i bardziej szczegółowo, nazwij wprost osoby i pojęcia, o które chodzi.\n"
-     "Pisz wersje po angielsku. Nie powtarzaj pytania oryginalnego."),
-    ("human", "{question}"),
-])
+# Generowanie wersji pytania (structured output) i wyszukiwanie dla każdej z nich
+# są w multi_query.py – od kroku 6 korzystają z nich kolejne skrypty.
+# Tam też jest QUERY_PROMPT, jeśli chcesz z nim eksperymentować.
 
 
 @dataclass
@@ -71,23 +56,6 @@ class Hit:
 store = open_store(args.chunk_size, args.overlap)
 embeddings = make_embeddings()
 llm = make_chat_model()
-query_llm = llm.with_structured_output(Queries)
-
-
-def generate_queries(question: str) -> list[str]:
-    try:
-        result = query_llm.invoke(QUERY_PROMPT.invoke({"question": question, "n": args.n}))
-        alternatives = [q.strip() for q in result.queries if q.strip()]
-    except Exception as e:  # noqa: BLE001 – mały model czasem zwróci coś niepoprawnego
-        print(f"   ⚠ Nie udało się wygenerować wersji pytania ({e}), szukam tylko oryginałem.")
-        alternatives = []
-    return [question] + alternatives[: args.n]
-
-
-def search_all(queries: list[str]) -> list[list[tuple[Document, float]]]:
-    # Wszystkie zapytania zamieniamy na wektory jednym wywołaniem modelu embeddingów.
-    vectors = embeddings.embed_documents(queries)
-    return [store.similarity_search_with_score_by_vector(v, k=args.k) for v in vectors]
 
 
 def merge(all_results: list[list[tuple[Document, float]]]) -> list[Hit]:
@@ -104,7 +72,7 @@ def merge(all_results: list[list[tuple[Document, float]]]) -> list[Hit]:
 
 def run(question: str) -> None:
     start = time.perf_counter()
-    queries = generate_queries(question)
+    queries = generate_queries(llm, question, args.n)
     generate_s = time.perf_counter() - start
 
     print(f"\n== Zapytania (generowanie {generate_s:.1f} s) ==")
@@ -113,7 +81,7 @@ def run(question: str) -> None:
         print(f"  q{i}  {q}{note}")
 
     start = time.perf_counter()
-    all_results = search_all(queries)
+    all_results = search_all(store, embeddings, queries, args.k)
     search_s = time.perf_counter() - start
 
     union = merge(all_results)
@@ -122,9 +90,10 @@ def run(question: str) -> None:
     total_hits = sum(len(r) for r in all_results)
 
     print(f"\n== Wyniki (wyszukiwanie {search_s:.2f} s) ==")
-    print(f"Basic: {len(all_results[0])} fragmenty. Multi-query: {len(queries)}×{args.k} = "
-          f"{total_hits} trafień → {len(union)} unikalnych, w tym {new_count} nowych (★)")
-    print(f"\n  podob.  zapytania       fragment")
+    print(f"Basic – fragmentów: {len(all_results[0])}")
+    print(f"Multi-query – trafień: {total_hits} ({len(queries)}×{args.k}), "
+          f"unikalnych: {len(union)}, nowych względem basic (★): {new_count}")
+    print("\n  podob.  zapytania       fragment")
     for hit in union:
         marker = " " if hit.doc.id in basic_ids else "★"
         found = " ".join(f"q{i}" for i in sorted(set(hit.found_by)))

@@ -23,7 +23,7 @@ python check.py
 - [x] 2. Chunking i wyszukiwanie w pamięci
 - [x] 3. pgvector
 - [x] 4. Basic RAG ze streamingiem
-- [ ] 5. Multi-query
+- [x] 5. Multi-query
 - [ ] 6. RRF
 
 **B. LangGraph**

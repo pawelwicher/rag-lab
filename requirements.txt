@@ -12,3 +12,6 @@ numpy                      # InMemoryVectorStore liczy podobieństwo na macierza
 # Krok 3: Postgres z pgvector jako trwały magazyn wektorów
 langchain-postgres         # PGVectorStore + PGEngine (dociąga sqlalchemy i pgvector)
 psycopg[binary]            # sterownik Postgresa z gotowymi binarkami
+
+# Krok 6: testy czystych funkcji (np. RRF w kroki/fusion.py)
+pytest
