@@ -1,12 +1,6 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "lab": "./raglab/pipeline/graph.py:graph",
-    "build_index": "./raglab/indexing.py:graph",
-    "make_dataset": "./raglab/evaluation/dataset.py:graph",
-    "evaluate": "./raglab/evaluation/runner.py:graph"
-  },
-  "http": {
-    "app": "./raglab/api/app.py:app"
+    "lab": "./graph.py:graph"
   }
 }

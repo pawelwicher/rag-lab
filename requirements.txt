@@ -1,4 +1,6 @@
-# Zależności są w pyproject.toml. Ta linia instaluje pakiet raglab w trybie edycji
-# (zmiany w kodzie działają od razu) razem z narzędziami deweloperskimi:
-# serwer langgraph dev, pytest, httpx.
--e .[dev]
+langchain-ollama>=1.0       # model czatu i embeddingi przez Ollamę
+langchain-text-splitters    # podział tekstu na fragmenty
+langgraph>=1.0              # graf
+langgraph-cli[inmem]        # serwer dla frontendu: langgraph dev
+numpy                       # wyszukiwanie w indeksie (podobieństwo wektorów)
+python-dotenv               # ustawienia z pliku .env

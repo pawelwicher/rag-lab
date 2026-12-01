@@ -1,24 +1,8 @@
-# Python
 .venv/
 __pycache__/
-*.pyc
-.pytest_cache/
-
-# Lokalna konfiguracja
 .env
-
-# IDE
 .idea/
 .vscode/
-
-# LangGraph (od kroku 9)
 .langgraph_api/
-
-# Angular (od kroku 10)
+data/index_*.json
 node_modules/
-dist/
-.angular/
-
-# Pakiet instalowany w trybie edycji (od kroku 7b)
-*.egg-info/
-build/
