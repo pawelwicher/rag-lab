@@ -3,7 +3,12 @@
 Laboratorium strategii RAG na lokalnej Ollamie: to samo pytanie można przepuścić
 przez różne strategie wyszukiwania i porównać fragmenty, odpowiedzi oraz czasy.
 
-## Pliki
+| Katalog | Co to jest |
+|---|---|
+| `rag-lab-be/` | backend w Pythonie: indeks, graf LangGraph, czat w konsoli, serwer `langgraph dev` |
+| `rag-lab-fe/` | frontend w Angularze: to samo pytanie w kilku kolumnach, każda z innym presetem |
+
+## Backend – `rag-lab-be`
 
 | Plik | Co robi |
 |---|---|
@@ -13,11 +18,9 @@ przez różne strategie wyszukiwania i porównać fragmenty, odpowiedzi oraz cza
 | `chat.py` | uruchamia graf w konsoli |
 | `langgraph.json` | konfiguracja serwera `langgraph dev` (dla frontendu) |
 | `data/test.txt` | korpus – teksty, w których szukamy |
-| `frontend/` | Angular: to samo pytanie w kilku kolumnach, każda z innym presetem |
-
-## Uruchomienie
 
 ```powershell
+cd rag-lab-be
 py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -28,9 +31,10 @@ python index.py                          # raz: buduje indeks (data/index_…jso
 python chat.py                           # pytania w konsoli, preset basic
 python chat.py --preset rag_fusion
 python chat.py --compare "Kim byli sofiści?"
+langgraph dev                            # serwer dla frontendu: http://127.0.0.1:2024
 ```
 
-## Strategie
+### Strategie
 
 Strategia to zestaw ustawień (`Settings` w `graph.py`):
 
@@ -43,7 +47,7 @@ Strategia to zestaw ustawień (`Settings` w `graph.py`):
 | `rag_fusion` | kilka wersji pytania, wyniki łączone przez RRF |
 | `crag` | model odrzuca fragmenty nie na temat; gdy odrzuci wszystkie – szuka jeszcze raz |
 
-## Jak czytać graph.py
+### Jak czytać graph.py
 
 Od góry do dołu: **ustawienia → stan → prompty → techniki → węzły → graf**.
 
@@ -56,15 +60,20 @@ START → transform_query → retrieve → fuse → grade ──→ generate →
 Techniki (przekształcanie pytania, łączenie wyników) są w słownikach
 `QUERY_TRANSFORMS` i `FUSIONS`. Nowa technika = nowa funkcja + wpis w słowniku.
 
-## Frontend (Angular)
+## Frontend – `rag-lab-fe`
 
 Dwa terminale:
 
 ```powershell
-langgraph dev                 # 1. backend: graf "lab" z graph.py na http://127.0.0.1:2024
-cd frontend
+# 1. backend
+cd rag-lab-be
+.venv\Scripts\activate
+langgraph dev                 # graf "lab" z graph.py na http://127.0.0.1:2024
+
+# 2. frontend
+cd rag-lab-fe
 npm install                   # raz
-npm start                     # 2. http://localhost:4200
+npm start                     # http://localhost:4200
 ```
 
 | Plik | Co robi |

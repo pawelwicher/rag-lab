@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "frontend": {
+    "rag-lab-fe": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -86,10 +86,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "frontend:build:production"
+              "buildTarget": "rag-lab-fe:build:production"
             },
             "development": {
-              "buildTarget": "frontend:build:development"
+              "buildTarget": "rag-lab-fe:build:development"
             }
           },
           "defaultConfiguration": "development"
