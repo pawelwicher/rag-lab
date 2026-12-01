@@ -2,5 +2,6 @@ langchain-ollama>=1.0       # model czatu i embeddingi przez Ollamę
 langchain-text-splitters    # podział tekstu na fragmenty
 langgraph>=1.0              # graf
 langgraph-cli[inmem]        # serwer dla frontendu: langgraph dev
+colorama; sys_platform == "win32"  # kolory w logach langgraph dev (bez tego serwer nie wstaje na Windowsie)
 numpy                       # wyszukiwanie w indeksie (podobieństwo wektorów)
 python-dotenv               # ustawienia z pliku .env
