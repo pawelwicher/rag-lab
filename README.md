@@ -13,6 +13,7 @@ przez różne strategie wyszukiwania i porównać fragmenty, odpowiedzi oraz cza
 | `chat.py` | uruchamia graf w konsoli |
 | `langgraph.json` | konfiguracja serwera `langgraph dev` (dla frontendu) |
 | `data/test.txt` | korpus – teksty, w których szukamy |
+| `frontend/` | Angular: to samo pytanie w kilku kolumnach, każda z innym presetem |
 
 ## Uruchomienie
 
@@ -55,15 +56,30 @@ START → transform_query → retrieve → fuse → grade ──→ generate →
 Techniki (przekształcanie pytania, łączenie wyników) są w słownikach
 `QUERY_TRANSFORMS` i `FUSIONS`. Nowa technika = nowa funkcja + wpis w słowniku.
 
-## Serwer dla frontendu
+## Frontend (Angular)
+
+Dwa terminale:
 
 ```powershell
-langgraph dev        # http://localhost:2024
+langgraph dev                 # 1. backend: graf "lab" z graph.py na http://127.0.0.1:2024
+cd frontend
+npm install                   # raz
+npm start                     # 2. http://localhost:4200
 ```
 
-Frontend uruchamia graf `lab` przez `@langchain/langgraph-sdk`:
-- `input`: `{ question }`
-- `context`: ustawienia, np. `{ query_transform: "multi_query", fusion: "rrf" }`
-- `streamMode: ["updates", "messages-tuple"]` – stan po każdym węźle i tokeny odpowiedzi
+| Plik | Co robi |
+|---|---|
+| `src/app/lab.ts` | jedyne miejsce, które rozmawia z backendem: presety, typy, `runLab()` |
+| `src/app/lab-column.ts` | kolumna: wybór presetu + `resource()` ze streamem |
+| `src/app/app.ts` | pole pytania, lista kolumn, podświetlanie wspólnych fragmentów |
 
-Ustawienia domyślne serwer zwraca przez `client.assistants.getSchemas(...)` (`context_schema`).
+Jak to działa:
+- `runLab()` wywołuje `client.runs.stream(null, "lab", { input: { question }, context: ustawienia, streamMode: ["updates", "messages-tuple"] })`.
+  `updates` = stan po każdym węźle grafu, `messages` = tokeny odpowiedzi na żywo.
+- `context` to pola `Settings` z `graph.py` – wysyłamy tylko te, które preset zmienia.
+- Kolumny liczą się po kolei (kolejka w `lab.ts`), bo Ollama i tak liczy jedno zapytanie naraz – dzięki temu czasy są porównywalne.
+- Nowe pytanie albo zmiana presetu przerywa bieżący przebieg (`abortSignal`) i zaczyna nowy.
+- Żółte tło = fragment, który znalazła więcej niż jedna kolumna.
+
+Ustawienia domyślne serwer zwraca przez `client.assistants.getSchemas(id)` (pole `context_schema`);
+`id` asystenta daje `client.assistants.search({ graphId: "lab" })`.
